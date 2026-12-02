@@ -56,8 +56,18 @@ switch (path extension $src)
             -o $out $src
         or exit 1
 
+    case .asm
+        # Flat binary: the source lays out its own ELF header, so no linker
+        # and no -march; the instructions are whatever the source says.
+        docker run --rm --platform linux/amd64 \
+            -v (path dirname $src):/src:ro -v (path dirname $out):/out -w /src \
+            alpine:3.22 sh -c 'apk add --no-cache nasm >/dev/null && exec nasm "$@"' nasm \
+            -f bin -o /out/(path basename $out) /src/(path basename $src)
+        or exit 1
+        chmod +x $out
+
     case '*'
-        echo "build.fish: expected a .c or .rs file, got: $argv[1]" >&2
+        echo "build.fish: expected a .c, .rs or .asm file, got: $argv[1]" >&2
         exit 1
 end
 
